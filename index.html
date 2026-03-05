@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Calibrasi 0</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>UT ASFD Simulator - Full Features Final Edition</title>
+    <style>
+        :root { --lcd-bg: #000800; --lcd-green: #00ff41; --panel-bg: #222; }
+        body { font-family: 'Segoe UI', sans-serif; background: #111; color: white; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .main-frame { display: flex; gap: 20px; background: #333; padding: 20px; border-radius: 15px; border: 4px solid #444; position: relative; }
+        .display-section { width: 650px; }
+        .lcd-monitor { background: var(--lcd-bg); border: 3px solid #555; position: relative; height: 400px; overflow: hidden; box-shadow: inset 0 0 80px rgba(0,255,65,0.1); }
+        canvas { position: absolute; top: 0; left: 40px; }
+        .reading-bar { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #000; color: var(--lcd-green); padding: 10px; font-family: monospace; border-bottom: 2px solid #333; font-size: 0.85em; }
+        .menu-panel { width: 320px; background: var(--panel-bg); padding: 15px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; font-size: 0.75em; overflow-y: auto; max-height: 85vh; }
+        .ctrl-group { border-bottom: 1px solid #444; padding-bottom: 5px; }
+        .gate-a { border-left: 4px solid #ff4444; padding-left: 8px; background: #2a1a1a; }
+        .gate-b { border-left: 4px solid #4444ff; padding-left: 8px; background: #1a1a2a; }
+        label { display: block; color: #aaa; font-weight: bold; margin-bottom: 2px; }
+        input[type=range], select { width: 100%; accent-color: var(--lcd-green); cursor: pointer; background: #444; color:white; border:none;}
+        .val { float: right; color: var(--lcd-green); font-family: monospace; }
+        .material-view { background: #1a1a1a; height: 100px; margin-top: 10px; border: 1px solid #444; width: 610px; margin-left: 40px; position: relative;}
+    </style>
+</head>
+<body>
+
+<div class="main-frame">
+    <div class="display-section">
+        <div class="reading-bar">
+            <div style="text-align: center; border-right: 1px solid #333;">
+                <span style="color:#ff4444;">GATE A (S)</span><br>
+                <span id="readSA" style="font-weight:bold; font-size:1.4em;">0.00</span>
+            </div>
+            <div style="text-align: center; border-right: 1px solid #333;">
+                <span style="color:#4444ff;">GATE B (S)</span><br>
+                <span id="readSB" style="font-weight:bold; font-size:1.4em;">0.00</span>
+            </div>
+            <div style="text-align: center;">
+                <span style="color:yellow;">DEPTH (DA)</span><br>
+                <span id="readD" style="font-weight:bold; font-size:1.4em;">0.00</span>
+            </div>
+        </div>
+        
+        <div class="lcd-monitor">
+            <canvas id="axisCanvas" width="610" height="400" style="left:0; z-index:5;"></canvas>
+            <canvas id="gridCanvas" width="610" height="400"></canvas>
+            <canvas id="ascanCanvas" width="610" height="400"></canvas>
+            <canvas id="gateCanvas" width="610" height="400" style="z-index:6;"></canvas>
+        </div>
+        <div class="material-view"><canvas id="matCanvas" width="610" height="100"></canvas></div>
+        
+        <div style="text-align:right; padding:10px; font-family:monospace; color:#888;">
+            Dev: <span style="color:#00ff41;">Asrafi, S.Tr.T</span> (Polibatam)
+        </div>
+    </div>
+
+    <div class="menu-panel">
+        <h3 style="margin:0; color:var(--lcd-green); text-align:center;">INSTRUMENT PANEL</h3>
+        
+        <div class="ctrl-group">
+            <label>Velocity (m/s) & Range <span class="val" id="lVR">5920 / 200</span></label>
+            <input type="range" id="velocity" min="1000" max="8000" value="5920">
+            <input type="range" id="range" min="50" max="1000" value="200">
+        </div>
+
+        <div class="ctrl-group gate-a">
+            <label>GATE A: <select id="gateAOn"><option value="on">ON</option><option value="off">OFF</option></select> 
+            <span class="val" id="lGA">S:40 W:100</span></label>
+            <input type="range" id="gAStart" min="0" max="500" value="40">
+            <input type="range" id="gAWidth" min="10" max="300" value="100">
+        </div>
+
+        <div class="ctrl-group gate-b">
+            <label>GATE B: <select id="gateBOn"><option value="off">OFF</option><option value="on">ON</option></select> 
+            <span class="val" id="lGB">S:150 W:100</span></label>
+            <input type="range" id="gBStart" min="0" max="500" value="150">
+            <input type="range" id="gBWidth" min="10" max="300" value="100">
+        </div>
+
+        <div class="ctrl-group">
+            <label>Gain (dB) & Noise <span class="val" id="lGN">60dB / 8</span></label>
+            <input type="range" id="gain" min="0" max="110" value="60" step="0.5">
+            <input type="range" id="grass" min="0" max="30" value="8">
+        </div>
+
+        <div class="ctrl-group">
+            <label>Probe Angle & Zero <span class="val" id="lAZ">0° / 10.0</span></label>
+            <select id="angle"><option value="0">0°</option><option value="45">45°</option><option value="60">60°</option><option value="70">70°</option></select>
+            <input type="range" id="zero" min="-20" max="50" value="10.0" step="0.01">
+        </div>
+
+        <div class="ctrl-group" style="background:#333; padding:5px;">
+            <label style="color:yellow;">PROBE POSITION <span class="val" id="lPos">120</span></label>
+            <input type="range" id="pPos" min="60" max="540" value="120">
+        </div>
+    </div>
+</div>
+
+<script>
+    const aCtx = document.getElementById('ascanCanvas').getContext('2d');
+    const gCtx = document.getElementById('gateCanvas').getContext('2d');
+    const grCtx = document.getElementById('gridCanvas').getContext('2d');
+    const axCtx = document.getElementById('axisCanvas').getContext('2d');
+    const mCtx = document.getElementById('matCanvas').getContext('2d');
+
+    const NOMINAL_V = 5920; 
+    const FIXED_D = 10.0;     
+
+    function render() {
+        const range = parseFloat(document.getElementById('range').value);
+        const userVel = parseFloat(document.getElementById('velocity').value);
+        const userZero = parseFloat(document.getElementById('zero').value);
+        const gain = parseFloat(document.getElementById('gain').value);
+        const grass = parseFloat(document.getElementById('grass').value);
+        const pPos = parseInt(document.getElementById('pPos').value);
+        const angleDeg = parseInt(document.getElementById('angle').value);
+        const angleRad = angleDeg * (Math.PI / 180);
+
+        const gAOn = document.getElementById('gateAOn').value === 'on';
+        const gAStart = parseFloat(document.getElementById('gAStart').value);
+        const gAWidth = parseFloat(document.getElementById('gAWidth').value);
+        const gBOn = document.getElementById('gateBOn').value === 'on';
+        const gBStart = parseFloat(document.getElementById('gBStart').value);
+        const gBWidth = parseFloat(document.getElementById('gBWidth').value);
+
+        // Labels
+        document.getElementById('lVR').innerText = `${userVel} / ${range}`;
+        document.getElementById('lGA').innerText = `S:${gAStart} W:${gAWidth}`;
+        document.getElementById('lGB').innerText = `S:${gBStart} W:${gBWidth}`;
+        document.getElementById('lGN').innerText = `${gain}dB / ${grass}`;
+        document.getElementById('lAZ').innerText = `${angleDeg}° / ${userZero.toFixed(2)}`;
+        document.getElementById('lPos').innerText = pPos;
+
+        // 1. Grid & Axis (Restore)
+        grCtx.clearRect(0,0,610,400); axCtx.clearRect(0,0,610,400);
+        grCtx.strokeStyle = "rgba(0, 255, 65, 0.15)"; axCtx.fillStyle = "rgba(0, 255, 65, 0.8)";
+        axCtx.font = "10px monospace";
+        for(let j=0; j<=10; j++) {
+            let y = 30 + (j * 31);
+            grCtx.beginPath(); grCtx.moveTo(0, y); grCtx.lineTo(610, y); grCtx.stroke();
+            axCtx.fillText((100 - j*10), 10, y + 3);
+        }
+        for(let i=0; i<=10; i++) {
+            let x = i * 61;
+            grCtx.beginPath(); grCtx.moveTo(x, 30); grCtx.lineTo(x, 340); grCtx.stroke();
+            axCtx.fillText((i * (range/10)).toFixed(0), x + 40, 360);
+        }
+
+        // 2. Material & Beam (Restore)
+        mCtx.clearRect(0,0,610,100);
+        const steps = [{x: 60, w: 120, h: 25}, {x: 180, w: 120, h: 50}, {x: 300, w: 120, h: 75}, {x: 420, w: 120, h: 100}];
+        let thickness = 0; mCtx.fillStyle = "#444";
+        steps.forEach(s => {
+            mCtx.fillRect(s.x, 100 - s.h, s.w, s.h);
+            if(pPos >= s.x && pPos < s.x + s.w) thickness = s.h;
+        });
+
+        if(thickness > 0) {
+            mCtx.strokeStyle = "yellow"; mCtx.setLineDash([4, 4]);
+            mCtx.beginPath(); mCtx.moveTo(pPos, 100 - thickness);
+            if(angleDeg === 0) mCtx.lineTo(pPos, 100);
+            else {
+                let cx = pPos, cy = 100 - thickness;
+                for(let i=0; i<3; i++) {
+                    cx += (thickness * Math.tan(angleRad));
+                    cy = (i % 2 === 0) ? 100 : 100 - thickness;
+                    mCtx.lineTo(cx, cy);
+                }
+            }
+            mCtx.stroke(); mCtx.setLineDash([]);
+        }
+        mCtx.fillStyle = "silver"; mCtx.fillRect(pPos-12, 100-thickness-15, 24, 15);
+
+        // 3. A-Scan (Calibration & Noise)
+        aCtx.clearRect(0,0,610,400); aCtx.beginPath(); aCtx.strokeStyle = "#00ff41"; aCtx.lineWidth = 2;
+        let scale = 610 / range;
+        let soundPath = angleDeg === 0 ? thickness : thickness / Math.cos(angleRad);
+        let vFactor = NOMINAL_V / userVel;
+        let echoPositions = [];
+        
+        // IP & Echoes
+        echoPositions.push((FIXED_D - userZero) * scale);
+        if(thickness > 0) {
+            for(let i=1; i<=6; i++) {
+                let p = ((soundPath * i * vFactor) + FIXED_D - userZero) * scale;
+                if(p >= -50 && p <= 700) echoPositions.push(p);
+            }
+        }
+
+        aCtx.moveTo(0, 340);
+        for(let x = 0; x <= 610; x++) {
+            let n = Math.random() * grass * (gain/60); // Noise restored
+            let sig = 0;
+            echoPositions.forEach((pos, idx) => {
+                let d = Math.abs(x - pos);
+                if(d < 15) sig += (gain/100 * 310 * Math.pow(0.7, idx)) * Math.exp(-(d*d)/40);
+            });
+            aCtx.lineTo(x, 340 - (n + sig));
+        }
+        aCtx.stroke();
+
+        // 4. Gate System (Dual Gate)
+        gCtx.clearRect(0,0,610,400);
+        let sA = 0, sB = 0;
+        const gateHeight = 340 - (40/100 * 310); // Gate at 40%
+
+        if(gAOn) {
+            gCtx.strokeStyle = "#ff4444";
+            gCtx.strokeRect(gAStart * scale, gateHeight, gAWidth * scale, 2);
+            echoPositions.forEach((p, idx) => {
+                if(idx > 0 && p >= gAStart*scale && p <= (gAStart+gAWidth)*scale && sA === 0) sA = p / scale;
+            });
+        }
+        if(gBOn) {
+            gCtx.strokeStyle = "#4444ff";
+            gCtx.strokeRect(gBStart * scale, gateHeight - 15, gBWidth * scale, 2);
+            echoPositions.forEach((p, idx) => {
+                if(idx > 0 && p >= gBStart*scale && p <= (gBStart+gBWidth)*scale && sB === 0) sB = p / scale;
+            });
+        }
+
+        // Digital Output
+        document.getElementById('readSA').innerText = sA > 0 ? sA.toFixed(2) : "0.00";
+        document.getElementById('readSB').innerText = sB > 0 ? sB.toFixed(2) : "0.00";
+        let mainS = sA > 0 ? sA : (sB > 0 ? sB : 0);
+        document.getElementById('readD').innerText = (mainS * Math.cos(angleRad)).toFixed(2);
+
+        requestAnimationFrame(render);
+    }
+    render();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
